@@ -1,0 +1,1306 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Simulador de Regime Híbrido: Simples Nacional / IBS-CBS</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<style>
+:root{
+  --navy:#0e1f6b;
+  --navy-2:#1847f0;
+  --paper:#f5f7fa;
+  --card:#ffffff;
+  --line:#dde3ec;
+  --ink:#1b2434;
+  --ink-soft:#5b6579;
+  --blue:#1847f0;
+  --blue-soft:#eaefff;
+  --green:#00c27a;
+  --green-soft:#e3faf1;
+  --amber:#b9790a;
+  --amber-soft:#fdf3e2;
+  --red:#c33636;
+  --red-soft:#fbebeb;
+  --radius:10px;
+}
+*{box-sizing:border-box;}
+body{
+  margin:0;
+  font-family:'Segoe UI',-apple-system,BlinkMacSystemFont,Arial,sans-serif;
+  background:var(--paper);
+  color:var(--ink);
+}
+header{
+  position:relative;
+  overflow:hidden;
+  background:
+    radial-gradient(ellipse 900px 500px at 15% -10%, rgba(0,194,122,.18), transparent 60%),
+    radial-gradient(ellipse 700px 500px at 100% 0%, rgba(24,71,240,.30), transparent 55%),
+    linear-gradient(160deg, #050b1e 0%, #0a1330 40%, #0d1c40 75%, #10254d 100%);
+  color:#fff;
+  padding:20px 28px;
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  flex-wrap:wrap;
+  gap:10px;
+}
+header .header-waves{
+  position:absolute;
+  left:0; right:0; bottom:-2px;
+  width:100%; height:70px;
+  pointer-events:none;
+  z-index:0;
+}
+header > *{ position:relative; z-index:1; }
+header h1{
+  font-size:18px;
+  margin:0;
+  font-weight:600;
+  letter-spacing:.2px;
+}
+header .sub{
+  font-size:12px;
+  color:#b7c3de;
+  margin-top:2px;
+}
+header .actions button{
+  background:rgba(255,255,255,.08);
+  border:1px solid rgba(255,255,255,.25);
+  color:#fff;
+  padding:7px 12px;
+  border-radius:8px;
+  font-size:12px;
+  cursor:pointer;
+  margin-left:6px;
+}
+header .actions button:hover{background:rgba(255,255,255,.18);}
+
+nav{
+  display:flex;
+  gap:4px;
+  background:#fff;
+  border-bottom:1px solid var(--line);
+  padding:0 20px;
+  overflow-x:auto;
+}
+nav button{
+  border:none;
+  background:transparent;
+  padding:12px 16px;
+  font-size:13px;
+  color:var(--ink-soft);
+  cursor:pointer;
+  border-bottom:3px solid transparent;
+  white-space:nowrap;
+  font-weight:500;
+}
+nav button.active{
+  color:var(--blue);
+  border-bottom:3px solid var(--blue);
+}
+
+main{padding:24px; max-width:1180px; margin:0 auto;}
+.view{display:none;}
+.view.active{display:block;}
+
+.card{
+  background:var(--card);
+  border:1px solid var(--line);
+  border-radius:var(--radius);
+  padding:20px;
+  margin-bottom:18px;
+}
+.card h2{
+  font-size:15px;
+  margin:0 0 4px 0;
+  color:var(--navy);
+}
+.card .desc{font-size:12px;color:var(--ink-soft);margin-bottom:14px;}
+
+.grid{display:grid; gap:12px;}
+.grid.cols-2{grid-template-columns:1fr 1fr;}
+.grid.cols-3{grid-template-columns:1fr 1fr 1fr;}
+.grid.cols-4{grid-template-columns:1fr 1fr 1fr 1fr;}
+@media(max-width:760px){.grid.cols-2,.grid.cols-3,.grid.cols-4{grid-template-columns:1fr;}}
+
+label{font-size:11.5px; color:var(--ink-soft); display:block; margin-bottom:4px; font-weight:600; text-transform:uppercase; letter-spacing:.3px;}
+input, select{
+  width:100%;
+  padding:8px 10px;
+  border:1px solid var(--line);
+  border-radius:7px;
+  font-size:13.5px;
+  color:var(--ink);
+  background:#fff;
+}
+input:focus, select:focus{outline:2px solid var(--blue); outline-offset:1px;}
+
+table{width:100%; border-collapse:collapse; font-size:13px;}
+th{
+  text-align:left;
+  font-size:11px;
+  text-transform:uppercase;
+  letter-spacing:.3px;
+  color:var(--ink-soft);
+  padding:8px 8px;
+  border-bottom:1px solid var(--line);
+}
+td{padding:6px 8px; border-bottom:1px solid #eef1f6; vertical-align:middle;}
+td input, td select{padding:6px 8px; font-size:12.5px;}
+tfoot td{font-weight:600;}
+
+.btn{
+  background:var(--blue);
+  color:#fff;
+  border:none;
+  padding:9px 14px;
+  border-radius:8px;
+  font-size:12.5px;
+  cursor:pointer;
+  font-weight:600;
+}
+.btn.secondary{background:var(--green-soft); color:var(--green);}
+.btn.danger{background:var(--red-soft); color:var(--red);}
+.btn.ghost{background:transparent; color:var(--ink-soft); border:1px solid var(--line);}
+.btn:hover{filter:brightness(1.05);}
+.row-actions{display:flex; gap:8px; margin-top:10px;}
+
+.tag{
+  display:inline-block;
+  padding:2px 8px;
+  border-radius:20px;
+  font-size:11px;
+  font-weight:600;
+}
+.tag.green{background:var(--green-soft); color:var(--green);}
+.tag.amber{background:var(--amber-soft); color:var(--amber);}
+.tag.red{background:var(--red-soft); color:var(--red);}
+.tag.blue{background:var(--blue-soft); color:var(--blue);}
+
+.alert{
+  border-radius:8px;
+  padding:10px 14px;
+  font-size:12.5px;
+  margin-bottom:14px;
+  border:1px solid transparent;
+}
+.alert.amber{background:var(--amber-soft); color:#7a5209; border-color:#f0d9a6;}
+.alert.blue{background:var(--blue-soft); color:#1c3d94; border-color:#c7d7f8;}
+
+.kpi-grid{display:grid; grid-template-columns:repeat(4,1fr); gap:12px;}
+@media(max-width:760px){.kpi-grid{grid-template-columns:1fr 1fr;}}
+.kpi{
+  background:#fff;
+  border:1px solid var(--line);
+  border-radius:var(--radius);
+  padding:16px;
+}
+.kpi .label{font-size:11px; text-transform:uppercase; color:var(--ink-soft); font-weight:600; letter-spacing:.3px;}
+.kpi .value{font-size:22px; font-weight:700; color:var(--navy); margin-top:4px;}
+.kpi .value.pos{color:var(--green);}
+.kpi .value.neg{color:var(--red);}
+
+.result-badge{
+  display:inline-flex;
+  align-items:center;
+  gap:8px;
+  padding:8px 16px;
+  border-radius:30px;
+  font-weight:700;
+  font-size:13px;
+}
+
+.chart-wrap{background:#fff; border:1px solid var(--line); border-radius:var(--radius); padding:16px;}
+
+.memo-block{border-left:3px solid var(--blue); padding:8px 14px; margin-bottom:14px; background:#fafbfd;}
+.memo-block h4{margin:0 0 6px 0; font-size:13px; color:var(--navy);}
+.memo-line{font-size:12px; color:var(--ink-soft); display:flex; justify-content:space-between; padding:2px 0; border-bottom:1px dashed #eef1f6;}
+
+footer{
+  text-align:center;
+  font-size:11px;
+  color:var(--ink-soft);
+  padding:24px;
+}
+
+.months-tabs{display:flex; gap:6px; margin-bottom:16px; flex-wrap:wrap;}
+.months-tabs button{
+  border:1px solid var(--line);
+  background:#fff;
+  padding:8px 14px;
+  border-radius:8px;
+  font-size:12.5px;
+  cursor:pointer;
+  color:var(--ink-soft);
+  font-weight:600;
+}
+.months-tabs button.active{background:var(--green); color:#fff; border-color:var(--green);}
+
+.small-note{font-size:11px; color:var(--ink-soft); margin-top:6px;}
+</style>
+</head>
+<body>
+
+<header>
+  <svg class="header-waves" viewBox="0 0 1440 100" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg">
+    <path d="M0,55 C 220,10 420,90 700,50 C 980,10 1180,85 1440,45 L1440,100 L0,100 Z" fill="rgba(255,255,255,0.05)"/>
+    <path d="M0,70 C 260,35 480,95 760,60 C 1040,25 1220,90 1440,60 L1440,100 L0,100 Z" fill="rgba(255,255,255,0.08)"/>
+    <path d="M0,85 C 240,60 520,100 800,75 C 1080,50 1260,95 1440,78 L1440,100 L0,100 Z" fill="rgba(255,255,255,0.12)"/>
+  </svg>
+  <div style="display:flex; align-items:center; gap:14px;">
+    <img src="data:image/png;base64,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" alt="InflowReforma" style="height:44px; width:auto;">
+    <div>
+      <h1>Simulador de Regime Híbrido: Simples Nacional x IBS/CBS</h1>
+      <div class="sub">Versão 1.0 (protótipo) · Base legal: LC 214/2025, LC 227/2026, Resolução CGSN 186/2026 · Período simulado: jan a jun/2026 (projeção regras 2027)</div>
+    </div>
+  </div>
+  <div class="actions">
+    <button onclick="gerarRelatorioClientePDF()">Relatório do cliente (PDF)</button>
+    <button onclick="exportarExcelInterno()">Memória interna (Excel)</button>
+    <button onclick="exportarEstudo()">Salvar estudo (JSON)</button>
+    <button onclick="document.getElementById('inputImportar').click()">Importar estudo</button>
+    <button onclick="if(confirm('Limpar todos os dados do estudo atual?'))limparEstudo()">Limpar</button>
+    <input type="file" id="inputImportar" accept=".json" style="display:none" onchange="importarEstudo(event)">
+  </div>
+  <div style="width:100%; display:flex; align-items:center; gap:10px; margin-top:12px; padding-top:12px; border-top:1px solid rgba(255,255,255,.2); font-size:12px; color:#e6ecff;">
+    <span style="font-weight:600;">Alíquotas do Regime Regular (Cenário B), projeção editável:</span>
+    <span>CBS
+      <input type="number" step="0.01" id="param_aliqCbs" value="9.21" oninput="atualizarParametro('aliqCbs', this.value)"
+        style="width:70px; padding:4px 6px; border-radius:6px; border:1px solid rgba(255,255,255,.4); background:rgba(255,255,255,.1); color:#fff; margin:0 4px;">%
+    </span>
+    <span>IBS
+      <input type="number" step="0.01" id="param_aliqIbs" value="0.10" oninput="atualizarParametro('aliqIbs', this.value)"
+        style="width:70px; padding:4px 6px; border-radius:6px; border:1px solid rgba(255,255,255,.4); background:rgba(255,255,255,.1); color:#fff; margin:0 4px;">%
+    </span>
+    <button onclick="reprocessarSimulacao(event)" style="background:rgba(255,255,255,.18); border:1px solid rgba(255,255,255,.4); color:#fff; padding:5px 12px; border-radius:7px; font-size:12px; cursor:pointer; font-weight:600;">Reprocessar</button>
+    <span id="notaAliquotas" style="color:#c7d3f5;">Em uso agora: 9,21% CBS / 0,10% IBS.</span>
+  </div>
+</header>
+
+<nav id="mainNav"></nav>
+
+<main>
+
+  <!-- ================= VIEW: EMPRESA ================= -->
+  <div class="view" id="view-empresa">
+    <div class="card">
+      <h2>Dados da Empresa</h2>
+      <div class="desc">Cadastro base do estudo. O Anexo/Faixa e a alíquota efetiva do DAS são informados mês a mês na aba de cada período, pois podem variar ao longo do semestre.</div>
+      <div class="grid cols-3">
+        <div><label>Razão Social</label><input id="emp_razao" placeholder="Nome da empresa"></div>
+        <div><label>CNPJ</label><input id="emp_cnpj" placeholder="00.000.000/0000-00"></div>
+        <div><label>UF / Município</label><input id="emp_uf" placeholder="MS / Campo Grande"></div>
+        <div><label>Atividade / CNAE principal</label><input id="emp_cnae" placeholder="Descrição da atividade"></div>
+        <div><label>Anexo predominante</label>
+          <select id="emp_anexo">
+            <option value="I">Anexo I: Comércio</option>
+            <option value="II">Anexo II: Indústria</option>
+            <option value="III">Anexo III: Locação/Serviços gerais (ou Fator R ≥ 28%)</option>
+            <option value="IV">Anexo IV: Serviços do § 5º-C</option>
+            <option value="V">Anexo V: Serviços intelectuais (Fator R &lt; 28%)</option>
+          </select>
+        </div>
+        <div><label>Responsável pela análise</label><input id="emp_responsavel" placeholder="Nome do contador"></div>
+      </div>
+    </div>
+
+    <div class="alert blue">
+      Premissa desta simulação: dados reais de receita e despesas de janeiro a junho de 2026, usados como base para projetar o resultado sob as regras que vigorarão em 2027 (opção pelo regime híbrido de IBS/CBS). As alíquotas de CBS e IBS usadas no Regime Regular são as informadas no cabeçalho (projeção editável, ainda não definitivas em lei).
+    </div>
+    <div class="alert amber">
+      Premissa operacional do escritório: o crédito do adquirente do regime regular em compras de fornecedor do Simples Nacional tradicional (não híbrido) foi considerado nulo nesta simulação, por indisponibilidade prática de segregação confiável do valor de CBS/IBS embutido no DAS. O art. 47, §9º, II, da LC 214/2025 prevê, em tese, crédito proporcional, mas sua apuração depende de regulamentação operacional ainda não plenamente disponível.
+    </div>
+
+    <div class="row-actions">
+      <button class="btn" onclick="irPara('jan')">Avançar para o cadastro mensal →</button>
+    </div>
+  </div>
+
+  <!-- ================= VIEW: MESES ================= -->
+  <div class="view" id="view-meses">
+    <div class="months-tabs" id="monthsTabs"></div>
+    <div id="monthContent"></div>
+  </div>
+
+  <!-- ================= VIEW: RESULTADO ================= -->
+  <div class="view" id="view-resultado">
+    <div id="resultadoContent"></div>
+  </div>
+
+  <!-- ================= VIEW: MEMORIA ================= -->
+  <div class="view" id="view-memoria">
+    <div id="memoriaContent"></div>
+  </div>
+
+</main>
+
+<footer>Simulador de Regime Híbrido v1.0 · Protótipo interno · Resultado indicativo, não constitui decisão definitiva; recomenda-se validação do contador responsável antes de qualquer opção formal no Portal do Simples Nacional.</footer>
+
+<script>
+/* =========================================================================
+   TABELA DE REPARTIÇÃO COMPLETA POR ANEXO E FAIXA — 2027/2028
+   Fontes:
+   - IRPJ, CSLL, CPP e ICMS/ISS/IPI: Receita Federal do Brasil, Anexos I a V
+     (normas.receita.fazenda.gov.br, Lei Complementar 123/2006), percentuais
+     que NÃO são alterados pela Reforma Tributária.
+   - CBS e IBS: consolidação de fonte de mercado (COAF Informações
+     Empresariais) citando LC 214/2025, Anexos XVIII a XXII, referente à
+     substituição de PIS/Cofins (CBS) dentro do período 2027-2028, quando o
+     ICMS/ISS ainda permanece integralmente na tabela (a redução gradual do
+     ICMS/ISS só começa em 2029). Percentuais de CBS/IBS a validar contra
+     ato oficial do CGSN antes de uso definitivo em produção.
+   Campos: irpj, csll, cbs, ibs, cpp, outros (ICMS/ISS/IPI conforme o anexo).
+   excedente*: regra especial da 5ª faixa dos Anexos III e IV quando a
+   alíquota efetiva ultrapassa o limiar informado (ISS/ICMS fixado em 5%,
+   restante repartido entre os demais tributos).
+   ========================================================================= */
+const TABELA_REPARTICAO = {
+  I: [
+    {irpj:.0550, csll:.0350, cbs:.1533, ibs:.0017, cpp:.4150, outros:.3400}, // 1ª (ICMS)
+    {irpj:.0550, csll:.0350, cbs:.1533, ibs:.0017, cpp:.4150, outros:.3400}, // 2ª
+    {irpj:.0550, csll:.0350, cbs:.1533, ibs:.0017, cpp:.4200, outros:.3350}, // 3ª
+    {irpj:.0550, csll:.0350, cbs:.1533, ibs:.0017, cpp:.4200, outros:.3350}, // 4ª
+    {irpj:.0550, csll:.0350, cbs:.1533, ibs:.0017, cpp:.4200, outros:.3350}, // 5ª
+    {irpj:.1350, csll:.1000, cbs:.3402, ibs:0,     cpp:.4210, outros:0},     // 6ª
+  ],
+  II: [
+    {irpj:.0550, csll:.0350, cbs:.1385, ibs:.0015, cpp:.3750, outros:.3950}, // 1ª (IPI 7,50% + ICMS 32,00%)
+    {irpj:.0550, csll:.0350, cbs:.1385, ibs:.0015, cpp:.3750, outros:.3950},
+    {irpj:.0550, csll:.0350, cbs:.1385, ibs:.0015, cpp:.3750, outros:.3950},
+    {irpj:.0550, csll:.0350, cbs:.1385, ibs:.0015, cpp:.3750, outros:.3950},
+    {irpj:.0550, csll:.0350, cbs:.1385, ibs:.0015, cpp:.3750, outros:.3950},
+    {irpj:.0850, csll:.0750, cbs:.2522, ibs:0,     cpp:.2350, outros:.3500}, // 6ª (IPI 35,00%)
+  ],
+  III: [
+    {irpj:.0400, csll:.0350, cbs:.1543, ibs:.0017, cpp:.4340, outros:.3350}, // 1ª (ISS)
+    {irpj:.0400, csll:.0350, cbs:.1691, ibs:.0019, cpp:.4340, outros:.3200},
+    {irpj:.0400, csll:.0350, cbs:.1642, ibs:.0019, cpp:.4340, outros:.3250},
+    {irpj:.0400, csll:.0350, cbs:.1642, ibs:.0019, cpp:.4340, outros:.3250},
+    {irpj:.0400, csll:.0350, cbs:.1543, ibs:.0017, cpp:.4340, outros:.3350,
+      excedenteLimiar:.1492537, excIrpj:.0602, excCsll:.0526, excCbs:.2320, excIbs:.0026, excCpp:.6526, excOutrosFixo:.05},
+    {irpj:.3500, csll:.1500, cbs:.1929, ibs:0,     cpp:.3050, outros:0},     // 6ª
+  ],
+  IV: [
+    {irpj:.1880, csll:.1520, cbs:.2126, ibs:.0024, cpp:0, outros:.4450}, // 1ª (ISS, sem CPP no DAS)
+    {irpj:.1980, csll:.1520, cbs:.2473, ibs:.0027, cpp:0, outros:.4000},
+    {irpj:.2080, csll:.1520, cbs:.2374, ibs:.0026, cpp:0, outros:.4000},
+    {irpj:.1780, csll:.1920, cbs:.2275, ibs:.0025, cpp:0, outros:.4000},
+    {irpj:.1880, csll:.1920, cbs:.2176, ibs:.0024, cpp:0, outros:.4000,
+      excedenteLimiar:.125, excIrpj:.3133, excCsll:.3200, excCbs:.3627, excIbs:.0040, excCpp:0, excOutrosFixo:.05},
+    {irpj:.5350, csll:.2150, cbs:.2470, ibs:0,     cpp:0, outros:0},     // 6ª
+  ],
+  V: [
+    {irpj:.2500, csll:.1500, cbs:.1696, ibs:.0019, cpp:.2885, outros:.1400}, // 1ª (ISS)
+    {irpj:.2300, csll:.1500, cbs:.1696, ibs:.0019, cpp:.2785, outros:.1700},
+    {irpj:.2400, csll:.1500, cbs:.1795, ibs:.0020, cpp:.2385, outros:.1900},
+    {irpj:.2100, csll:.1500, cbs:.1894, ibs:.0021, cpp:.2385, outros:.2100},
+    {irpj:.2300, csll:.1250, cbs:.1696, ibs:.0019, cpp:.2385, outros:.2350},
+    {irpj:.3500, csll:.1550, cbs:.1978, ibs:0,     cpp:.2950, outros:0},     // 6ª
+  ],
+};
+
+/* Alíquotas de CBS e IBS do Cenário B (Regime Regular): editáveis pelo usuário no cabeçalho.
+   Valores padrão refletem as projeções atuais (9,21% CBS / 0,10% IBS), mas não são fixos:
+   quando as alíquotas definitivas forem publicadas, basta ajustar os campos e reprocessar. */
+function getAliqCbs(){ return (parseFloat(estado.parametros.aliqCbs) || 0) / 100; }
+function getAliqIbs(){ return (parseFloat(estado.parametros.aliqIbs) || 0) / 100; }
+
+/* Formatação monetária no padrão brasileiro (milhar com ponto, decimal com vírgula) */
+function fmtR(v){
+  return (v||0).toLocaleString('pt-BR', {minimumFractionDigits:2, maximumFractionDigits:2});
+}
+
+const MESES = [
+  {id:'jan', nome:'Janeiro'}, {id:'fev', nome:'Fevereiro'}, {id:'mar', nome:'Março'},
+  {id:'abr', nome:'Abril'}, {id:'mai', nome:'Maio'}, {id:'jun', nome:'Junho'}
+];
+
+const TRATAMENTOS = [
+  {id:'integral', nome:'Tributação integral', reducao:0},
+  {id:'red30', nome:'Redução 30% (profissão regulamentada)', reducao:.30},
+  {id:'red60', nome:'Redução 60% (saúde/educação/cultura)', reducao:.60},
+  {id:'red70loc', nome:'Redução 70% (locação de imóvel)', reducao:.70, permiteRedutorSocial:true},
+  {id:'zero', nome:'Alíquota zero', reducao:1},
+  {id:'isento', nome:'Isenta / Imune', reducao:1},
+  {id:'outros', nome:'Outros / não classificado', reducao:0}
+];
+
+const REGIMES_FORNECEDOR = [
+  {id:'simples_trad', nome:'Simples Nacional (tradicional)'},
+  {id:'simples_hib', nome:'Simples Nacional (híbrido)'},
+  {id:'presumido', nome:'Lucro Presumido'},
+  {id:'real', nome:'Lucro Real'}
+];
+
+/* =========================================================================
+   ESTADO DO ESTUDO (em memória — sem localStorage/sessionStorage)
+   ========================================================================= */
+let estado = {
+  empresa: {razao:'', cnpj:'', uf:'', cnae:'', anexo:'I', responsavel:''},
+  parametros: {aliqCbs: '9.21', aliqIbs: '0.10'},
+  meses: {}
+};
+MESES.forEach(m => estado.meses[m.id] = criarMesVazio());
+
+function criarMesVazio(){
+  return {
+    rbt12: '', faixa: '1', aliquotaEfetivaDAS: '', receitaTotal: '',
+    possuiST: false, receitaST: '', aliquotaST: '', receitaNormalST: '', aliquotaNormalST: '',
+    saidas: TRATAMENTOS.map(t => ({tratamentoId:t.id, percReceita:'', redutorSocial:'0'})),
+    entradas: [],
+    comercial: {b2b:'', b2c:''}
+  };
+}
+
+let mesAtivo = 'jan';
+let viewAtiva = 'empresa';
+
+/* =========================================================================
+   NAVEGAÇÃO
+   ========================================================================= */
+const NAV_ITEMS = [
+  {id:'empresa', label:'1. Empresa'},
+  {id:'meses', label:'2. Meses (Jan–Jun)'},
+  {id:'resultado', label:'3. Resultado'},
+  {id:'memoria', label:'4. Memória de cálculo'}
+];
+
+function renderNav(){
+  const nav = document.getElementById('mainNav');
+  nav.innerHTML = NAV_ITEMS.map(item =>
+    `<button class="${viewAtiva===item.id?'active':''}" onclick="irPara('${item.id==='meses'?mesAtivo:item.id}')">${item.label}</button>`
+  ).join('');
+}
+
+function irPara(destino){
+  if(MESES.some(m=>m.id===destino)){
+    viewAtiva = 'meses';
+    mesAtivo = destino;
+    document.querySelectorAll('.view').forEach(v=>v.classList.remove('active'));
+    document.getElementById('view-meses').classList.add('active');
+    renderMonthTabs();
+    renderMonthContent();
+  } else {
+    viewAtiva = destino;
+    document.querySelectorAll('.view').forEach(v=>v.classList.remove('active'));
+    document.getElementById('view-'+destino).classList.add('active');
+    if(destino==='resultado') renderResultado();
+    if(destino==='memoria') renderMemoria();
+  }
+  renderNav();
+  window.scrollTo(0,0);
+}
+
+/* =========================================================================
+   TELA: MESES
+   ========================================================================= */
+function renderMonthTabs(){
+  const wrap = document.getElementById('monthsTabs');
+  wrap.innerHTML = MESES.map(m =>
+    `<button class="${mesAtivo===m.id?'active':''}" onclick="mesAtivo='${m.id}'; renderMonthTabs(); renderMonthContent();">${m.nome}</button>`
+  ).join('');
+}
+
+function renderMonthContent(){
+  const m = estado.meses[mesAtivo];
+  const container = document.getElementById('monthContent');
+
+  const saidasRows = m.saidas.map((s,i) => {
+    const trat = TRATAMENTOS.find(t=>t.id===s.tratamentoId);
+    return `<tr>
+      <td>${trat.nome}</td>
+      <td><input type="number" step="0.01" value="${s.percReceita}" placeholder="%" onchange="atualizarSaida('${mesAtivo}',${i},'percReceita',this.value)"></td>
+      <td>${trat.permiteRedutorSocial ? `<input type="number" step="0.01" value="${s.redutorSocial}" placeholder="R$" onchange="atualizarSaida('${mesAtivo}',${i},'redutorSocial',this.value)">` : '<span class="small-note">n/a</span>'}</td>
+    </tr>`;
+  }).join('');
+
+  const somaPerc = m.saidas.reduce((acc,s)=> acc + (parseFloat(s.percReceita)||0), 0);
+  const alertaSoma = Math.abs(somaPerc-100) > 0.5
+    ? `<div class="alert amber">A soma dos percentuais de saída está em ${somaPerc.toFixed(2)}%. Deveria fechar 100%.</div>` : '';
+
+  const entradasRows = m.entradas.map((e,i) => `
+    <tr>
+      <td><input value="${e.categoria}" placeholder="Categoria/descrição" onchange="atualizarEntrada('${mesAtivo}',${i},'categoria',this.value)"></td>
+      <td>
+        <select onchange="atualizarEntrada('${mesAtivo}',${i},'regime',this.value)">
+          ${REGIMES_FORNECEDOR.map(r=>`<option value="${r.id}" ${e.regime===r.id?'selected':''}>${r.nome}</option>`).join('')}
+        </select>
+      </td>
+      <td><input type="number" step="0.01" value="${e.valor}" placeholder="R$" onchange="atualizarEntrada('${mesAtivo}',${i},'valor',this.value)"></td>
+      <td style="text-align:center"><input type="checkbox" ${e.vedadoArt57?'checked':''} onchange="atualizarEntrada('${mesAtivo}',${i},'vedadoArt57',this.checked)"></td>
+      <td style="text-align:center"><input type="checkbox" ${e.semDebitoExtinto?'checked':''} onchange="atualizarEntrada('${mesAtivo}',${i},'semDebitoExtinto',this.checked)"></td>
+      <td><button class="btn danger" onclick="removerEntrada('${mesAtivo}',${i})">Remover</button></td>
+    </tr>
+  `).join('');
+
+  const permiteST = (estado.empresa.anexo === 'I' || estado.empresa.anexo === 'II');
+  const receitaTotalCalculada = m.possuiST
+    ? (parseFloat(m.receitaST)||0) + (parseFloat(m.receitaNormalST)||0)
+    : (parseFloat(m.receitaTotal)||0);
+
+  const blocoReceita = (m.possuiST && permiteST) ? `
+    <div class="grid cols-2" style="margin-top:12px;">
+      <div>
+        <label>Receita com Substituição Tributária do ICMS (R$)</label>
+        <input type="number" step="0.01" value="${m.receitaST}" onchange="atualizarMes('receitaST',this.value)">
+        <label style="margin-top:8px;">Alíquota efetiva desta receita (%)</label>
+        <input type="number" step="0.0001" value="${m.aliquotaST}" placeholder="ex: 7.75" onchange="atualizarMes('aliquotaST',this.value)">
+        <div class="small-note">Use a linha "Receita Mensal Comércio: Substituição Tributária do ICMS / Alíquota efetiva" do relatório do PGDAS-D.</div>
+      </div>
+      <div>
+        <label>Receita tributada normalmente (ICMS via DAS) (R$)</label>
+        <input type="number" step="0.01" value="${m.receitaNormalST}" onchange="atualizarMes('receitaNormalST',this.value)">
+        <label style="margin-top:8px;">Alíquota efetiva desta receita (%)</label>
+        <input type="number" step="0.0001" value="${m.aliquotaNormalST}" placeholder="ex: 11.65" onchange="atualizarMes('aliquotaNormalST',this.value)">
+        <div class="small-note">Use a linha "Receita Mensal Comércio: Tributado de ICMS / Alíquota efetiva" do relatório do PGDAS-D. Não confundir com "Alíquota efetiva Simples + ISS Fixo", que é uma métrica combinada e não deve ser usada aqui.</div>
+      </div>
+    </div>
+    <div class="small-note" style="margin-top:8px;">Receita total do mês (calculada): R$ ${fmtR(receitaTotalCalculada)}</div>
+  ` : `
+    <div class="grid cols-2" style="margin-top:12px;">
+      <div>
+        <label>Alíquota efetiva do DAS (%)</label>
+        <input type="number" step="0.0001" value="${m.aliquotaEfetivaDAS}" placeholder="ex: 8.45" onchange="atualizarMes('aliquotaEfetivaDAS',this.value)">
+        <div class="small-note">Alíquota efetiva do Simples (sem misturar com ISS Fixo ou outros estabelecimentos, quando houver mais de um).</div>
+      </div>
+      <div><label>Receita bruta do mês (R$)</label><input type="number" step="0.01" value="${m.receitaTotal}" onchange="atualizarMes('receitaTotal',this.value)"></div>
+    </div>
+  `;
+
+  container.innerHTML = `
+    <div class="card">
+      <h2>${MESES.find(x=>x.id===mesAtivo).nome} / 2026: Parâmetros do mês</h2>
+      <div class="desc">RBT12 e alíquota efetiva já fechados pelo escritório (PGDAS-D real). O sistema apenas localiza a faixa correspondente na tabela de repartição CBS/IBS.</div>
+      <div class="grid cols-2">
+        <div><label>RBT12 do mês (R$)</label><input type="number" step="0.01" value="${m.rbt12}" onchange="atualizarMes('rbt12',this.value)"></div>
+        <div><label>Faixa do Simples (1ª a 6ª)</label>
+          <select onchange="atualizarMes('faixa',this.value)">
+            ${[1,2,3,4,5,6].map(f=>`<option value="${f}" ${m.faixa==f?'selected':''}>${f}ª Faixa</option>`).join('')}
+          </select>
+        </div>
+      </div>
+      ${permiteST ? `
+        <div style="margin-top:14px; display:flex; align-items:center; gap:8px;">
+          <input type="checkbox" id="chkST" ${m.possuiST?'checked':''} onchange="atualizarMes('possuiST',this.checked); renderMonthContent();">
+          <label style="margin:0; text-transform:none; font-weight:600; font-size:12.5px; color:var(--ink);" for="chkST">Este mês possui receita sujeita à Substituição Tributária do ICMS (segregar das demais vendas)?</label>
+        </div>
+      ` : ''}
+      ${blocoReceita}
+    </div>
+
+    <div class="card">
+      <h2>Composição das Saídas</h2>
+      <div class="desc">Percentual da receita do mês por tratamento tributário (não confundir com quantidade de produtos). A soma deve fechar 100%.</div>
+      ${alertaSoma}
+      <table>
+        <thead><tr><th>Tratamento</th><th>% da receita</th><th>Redutor social (R$, se aplicável)</th></tr></thead>
+        <tbody>${saidasRows}</tbody>
+      </table>
+    </div>
+
+    <div class="card">
+      <h2>Aquisições do mês (Entradas)</h2>
+      <div class="desc">Marque "Vedação art. 57" para compras de uso/consumo pessoal sem enquadramento nas exceções, e "Sem extinção do débito" quando não houver comprovação de pagamento/split payment na operação (art. 47, caput). Fornecedor Simples tradicional será limitado automaticamente ao teto do art. 47 §9º.</div>
+      <table>
+        <thead><tr><th>Categoria</th><th>Regime do fornecedor</th><th>Valor (R$)</th><th>Vedação art. 57</th><th>Sem extinção do débito</th><th></th></tr></thead>
+        <tbody>${entradasRows || '<tr><td colspan="6" class="small-note">Nenhuma aquisição cadastrada neste mês.</td></tr>'}</tbody>
+      </table>
+      <div class="row-actions"><button class="btn secondary" onclick="adicionarEntrada('${mesAtivo}')">+ Adicionar aquisição</button></div>
+    </div>
+
+    <div class="card">
+      <h2>Perfil Comercial do mês</h2>
+      <div class="desc">Usado para a leitura qualitativa (candidato ao híbrido vs. candidato ao Simples), não altera diretamente o cálculo numérico.</div>
+      <div class="grid cols-2">
+        <div><label>% vendas B2B</label><input type="number" step="0.01" value="${m.comercial.b2b}" onchange="atualizarComercial('b2b',this.value)"></div>
+        <div><label>% vendas B2C (pessoa física)</label><input type="number" step="0.01" value="${m.comercial.b2c}" onchange="atualizarComercial('b2c',this.value)"></div>
+      </div>
+    </div>
+  `;
+}
+
+function atualizarMes(campo, valor){ estado.meses[mesAtivo][campo] = valor; }
+function atualizarSaida(mesId, idx, campo, valor){ estado.meses[mesId].saidas[idx][campo] = valor; renderMonthContent(); }
+function atualizarComercial(campo, valor){ estado.meses[mesAtivo].comercial[campo] = valor; }
+function atualizarParametro(campo, valor){
+  estado.parametros[campo] = valor;
+  atualizarNotaAliquotas();
+}
+
+function atualizarNotaAliquotas(){
+  const el = document.getElementById('notaAliquotas');
+  if(!el) return;
+  const cbs = estado.parametros.aliqCbs || '0';
+  const ibs = estado.parametros.aliqIbs || '0';
+  el.textContent = `Em uso agora: ${cbs}% CBS / ${ibs}% IBS.`;
+}
+
+function reprocessarSimulacao(evt){
+  // Recalcula e re-renderiza a aba que estiver ativa no momento, refletindo
+  // imediatamente as novas alíquotas de CBS/IBS sem precisar trocar de aba.
+  atualizarNotaAliquotas();
+  if(viewAtiva === 'resultado') renderResultado();
+  else if(viewAtiva === 'memoria') renderMemoria();
+  else if(viewAtiva === 'meses') renderMonthContent();
+  const btn = evt && evt.target;
+  if(btn){
+    const original = btn.textContent;
+    btn.textContent = 'Recalculado ✓';
+    setTimeout(()=>{ btn.textContent = original; }, 1200);
+  }
+}
+
+function adicionarEntrada(mesId){
+  estado.meses[mesId].entradas.push({categoria:'', regime:'simples_trad', valor:'', vedadoArt57:false, semDebitoExtinto:false});
+  renderMonthContent();
+}
+function removerEntrada(mesId, idx){
+  estado.meses[mesId].entradas.splice(idx,1);
+  renderMonthContent();
+}
+function atualizarEntrada(mesId, idx, campo, valor){
+  estado.meses[mesId].entradas[idx][campo] = valor;
+}
+
+/* =========================================================================
+   MOTOR DE CÁLCULO
+   ========================================================================= */
+function calcularMes(mesId){
+  const m = estado.meses[mesId];
+  const permiteST = (estado.empresa.anexo === 'I' || estado.empresa.anexo === 'II');
+  const usaST = permiteST && m.possuiST;
+
+  const faixaIdx = (parseInt(m.faixa) || 1) - 1;
+  const anexoTab = TABELA_REPARTICAO[estado.empresa.anexo] || TABELA_REPARTICAO.I;
+  const repart = anexoTab[faixaIdx] || anexoTab[0];
+
+  // Repartição sem a fatia de ICMS (usada na receita sujeita à Substituição Tributária,
+  // já que o ICMS dessa parcela foi recolhido antecipadamente por substituição, fora do DAS).
+  // Os demais percentuais são reproporcionalizados para somar 100% entre si.
+  function repartSemIcms(rep){
+    const somaSemOutros = rep.irpj + rep.csll + rep.cbs + (rep.ibs||0) + (rep.cpp||0);
+    const fator = somaSemOutros > 0 ? 1/somaSemOutros : 0;
+    return {
+      irpj: rep.irpj*fator, csll: rep.csll*fator, cbs: rep.cbs*fator,
+      ibs: (rep.ibs||0)*fator, cpp: (rep.cpp||0)*fator, outros: 0
+    };
+  }
+
+  function calcularBlocoA(receitaBloco, aliqBloco, repBloco){
+    if(receitaBloco<=0) return {irpj:0, csll:0, cbs:0, ibs:0, cpp:0, outros:0};
+    if(repBloco.excedenteLimiar !== undefined && aliqBloco > repBloco.excedenteLimiar){
+      const restoBase = receitaBloco * (aliqBloco - 0.05);
+      return {
+        outros: receitaBloco * 0.05,
+        irpj: restoBase * repBloco.excIrpj,
+        csll: restoBase * repBloco.excCsll,
+        cbs:  restoBase * repBloco.excCbs,
+        ibs:  restoBase * repBloco.excIbs,
+        cpp:  restoBase * (repBloco.excCpp || 0),
+      };
+    }
+    const base = receitaBloco * aliqBloco;
+    return {
+      irpj: base * repBloco.irpj, csll: base * repBloco.csll, cbs: base * repBloco.cbs,
+      ibs: base * (repBloco.ibs||0), cpp: base * (repBloco.cpp||0), outros: base * (repBloco.outros||0)
+    };
+  }
+
+  let receita, irpjA, csllA, cbsA, ibsA, cppA, outrosA;
+
+  if(usaST){
+    const receitaST = parseFloat(m.receitaST) || 0;
+    const aliqST = (parseFloat(m.aliquotaST) || 0) / 100;
+    const receitaNormal = parseFloat(m.receitaNormalST) || 0;
+    const aliqNormal = (parseFloat(m.aliquotaNormalST) || 0) / 100;
+    receita = receitaST + receitaNormal;
+
+    const blocoST = calcularBlocoA(receitaST, aliqST, repartSemIcms(repart));
+    const blocoNormal = calcularBlocoA(receitaNormal, aliqNormal, repart);
+
+    irpjA = blocoST.irpj + blocoNormal.irpj;
+    csllA = blocoST.csll + blocoNormal.csll;
+    cbsA  = blocoST.cbs  + blocoNormal.cbs;
+    ibsA  = blocoST.ibs  + blocoNormal.ibs;
+    cppA  = blocoST.cpp  + blocoNormal.cpp;
+    outrosA = blocoST.outros + blocoNormal.outros;
+  } else {
+    receita = parseFloat(m.receitaTotal) || 0;
+    const aliqDAS = (parseFloat(m.aliquotaEfetivaDAS) || 0) / 100;
+    const bloco = calcularBlocoA(receita, aliqDAS, repart);
+    irpjA = bloco.irpj; csllA = bloco.csll; cbsA = bloco.cbs; ibsA = bloco.ibs; cppA = bloco.cpp; outrosA = bloco.outros;
+  }
+
+  const demaisTributosA = irpjA + csllA + cppA + outrosA; // não variam entre os cenários
+  const custoA_ibscbs = cbsA + ibsA;
+  const custoA_geral = demaisTributosA + custoA_ibscbs;
+
+  // ---- CENÁRIO B: Regime Regular (Híbrido): IBS/CBS apurados por fora ----
+  // Como PIS/COFINS deixam de existir no regime híbrido, a base de cálculo de CBS/IBS
+  // não é o faturamento bruto: é o faturamento líquido da fatia que hoje corresponde a
+  // PIS/COFINS embutido no DAS (aproximada pela fração de CBS apurada no Cenário A sobre
+  // a receita do mês). Essa fração é única por mês e vale igualmente para CBS e para IBS,
+  // aplicada a todas as linhas de saída.
+  const fracaoPisCofinsEmbutida = receita > 0 ? (cbsA / receita) : 0;
+
+  let debitoCbs = 0, debitoIbs = 0;
+  const detalheSaidas = [];
+  m.saidas.forEach(s => {
+    const trat = TRATAMENTOS.find(t=>t.id===s.tratamentoId);
+    const perc = (parseFloat(s.percReceita)||0) / 100;
+    const receitaLinha = receita * perc;
+    const redutor = parseFloat(s.redutorSocial) || 0;
+    const baseAntesPisCofins = Math.max(receitaLinha - redutor, 0);
+    const baseCbs = baseAntesPisCofins * (1 - fracaoPisCofinsEmbutida); // só o CBS usa a base líquida de PIS/COFINS
+    const baseIbs = baseAntesPisCofins; // IBS continua sobre o faturamento cheio (sem essa dedução)
+    const fatorReducao = 1 - trat.reducao;
+    const dCbs = baseCbs * getAliqCbs() * fatorReducao;
+    const dIbs = baseIbs * getAliqIbs() * fatorReducao;
+    debitoCbs += dCbs;
+    debitoIbs += dIbs;
+    if(receitaLinha>0) detalheSaidas.push({nome:trat.nome, receitaLinha, baseCbs, baseIbs, dCbs, dIbs, reducao:trat.reducao});
+  });
+
+  let creditoCbs = 0, creditoIbs = 0;
+  let valorAquisicoesElegiveis = 0;
+  const detalheEntradas = [];
+  m.entradas.forEach(e => {
+    const valor = parseFloat(e.valor) || 0;
+    if(valor<=0) return;
+    let elegivel = true;
+    let motivo = '';
+    if(e.vedadoArt57){ elegivel = false; motivo = 'Vedação art. 57 (uso/consumo pessoal)'; }
+    else if(e.semDebitoExtinto){ elegivel = false; motivo = 'Débito não extinto (art. 47, caput)'; }
+
+    let credCbs = 0, credIbs = 0;
+    if(elegivel){
+      if(e.regime==='simples_trad'){
+        // Teto do art. 47 §9º II — premissa do escritório: crédito zero
+        credCbs = 0; credIbs = 0;
+        motivo = 'Fornecedor Simples tradicional — crédito zero (premissa operacional do escritório, art. 47 §9º II)';
+      } else {
+        credCbs = valor * getAliqCbs();
+        credIbs = valor * getAliqIbs();
+        valorAquisicoesElegiveis += valor;
+      }
+    }
+    creditoCbs += credCbs;
+    creditoIbs += credIbs;
+    detalheEntradas.push({categoria:e.categoria||'(sem descrição)', regime:e.regime, valor, credCbs, credIbs, elegivel, motivo});
+  });
+
+  const liquidoCbs = debitoCbs - creditoCbs;
+  const liquidoIbs = debitoIbs - creditoIbs;
+  const custoB_ibscbs = liquidoCbs + liquidoIbs;
+  const demaisTributosB = demaisTributosA; // IRPJ, CSLL, CPP e ICMS/ISS/IPI não mudam no híbrido
+  const custoB_geral = demaisTributosB + custoB_ibscbs;
+
+  // ---- PONTO DE EQUILÍBRIO ----
+  // Valor de aquisições elegíveis (crédito pleno, à alíquota de CBS+IBS) necessário
+  // para que o Cenário B se iguale ao Cenário A, dado o débito de saídas já apurado.
+  const debitoTotalIbsCbs = debitoCbs + debitoIbs;
+  const taxaCreditoPleno = getAliqCbs() + getAliqIbs();
+  const pontoEquilibrioValor = (debitoTotalIbsCbs - custoA_ibscbs) / taxaCreditoPleno;
+  const pontoEquilibrioPercReceita = receita > 0 ? (pontoEquilibrioValor / receita) * 100 : null;
+  const jaFavoravelSemCredito = pontoEquilibrioValor <= 0;
+  const faltaParaMeta = jaFavoravelSemCredito ? 0 : (pontoEquilibrioValor - valorAquisicoesElegiveis);
+  const percMetaAtingida = (!jaFavoravelSemCredito && pontoEquilibrioValor > 0) ? (valorAquisicoesElegiveis / pontoEquilibrioValor) * 100 : null;
+  const metaBatida = jaFavoravelSemCredito || valorAquisicoesElegiveis >= pontoEquilibrioValor;
+
+  return {
+    mesId, receita,
+    // Detalhamento do Cenário A
+    irpjA, csllA, cppA, outrosA, demaisTributosA,
+    custoA_cbs: cbsA, custoA_ibs: ibsA, custoA_ibscbs, custoA_geral,
+    custoA: custoA_geral, // compatibilidade com o restante do código (montante geral)
+    // Detalhamento do Cenário B
+    debitoCbs, debitoIbs, creditoCbs, creditoIbs, liquidoCbs, liquidoIbs,
+    custoB_ibscbs, demaisTributosB, custoB_geral,
+    custoB: custoB_geral, // compatibilidade com o restante do código (montante geral)
+    diferenca: custoA_geral - custoB_geral,
+    diferencaIbsCbs: custoA_ibscbs - custoB_ibscbs,
+    // Ponto de equilíbrio
+    debitoTotalIbsCbs, pontoEquilibrioValor, pontoEquilibrioPercReceita, jaFavoravelSemCredito,
+    valorAquisicoesElegiveis, faltaParaMeta, percMetaAtingida, metaBatida,
+    fracaoPisCofinsEmbutida,
+    detalheSaidas, detalheEntradas,
+    faixaUsada: faixaIdx+1, repart
+  };
+}
+
+function calcularTudo(){
+  return MESES.map(m => calcularMes(m.id));
+}
+
+/* =========================================================================
+   TELA: RESULTADO
+   ========================================================================= */
+function renderResultado(){
+  const resultados = calcularTudo();
+  const totalA = resultados.reduce((a,r)=>a+r.custoA,0);
+  const totalB = resultados.reduce((a,r)=>a+r.custoB,0);
+  const totalDemais = resultados.reduce((a,r)=>a+r.demaisTributosA,0);
+  const totalIbsCbsA = resultados.reduce((a,r)=>a+r.custoA_ibscbs,0);
+  const totalIbsCbsB = resultados.reduce((a,r)=>a+r.custoB_ibscbs,0);
+  const diferenca = totalA - totalB;
+  const pctEconomia = totalA>0 ? (diferenca/totalA*100) : 0;
+
+  // Perfil comercial agregado
+  let somaB2B=0, somaB2C=0, count=0;
+  MESES.forEach(m=>{
+    const c = estado.meses[m.id].comercial;
+    if(c.b2b!=='' || c.b2c!==''){
+      somaB2B += parseFloat(c.b2b)||0;
+      somaB2C += parseFloat(c.b2c)||0;
+      count++;
+    }
+  });
+  const mediaB2B = count>0 ? somaB2B/count : 0;
+  const mediaB2C = count>0 ? somaB2C/count : 0;
+
+  // Ponto de equilíbrio agregado do semestre (mais preciso que a média dos meses individuais)
+  const totalReceita = resultados.reduce((a,r)=>a+r.receita,0);
+  const totalDebitoIbsCbs = resultados.reduce((a,r)=>a+r.debitoTotalIbsCbs,0);
+  const totalCustoA_ibscbs = resultados.reduce((a,r)=>a+r.custoA_ibscbs,0);
+  const taxaCreditoPlenoSemestre = getAliqCbs() + getAliqIbs();
+  const pontoEquilibrioValorSemestre = (totalDebitoIbsCbs - totalCustoA_ibscbs) / taxaCreditoPlenoSemestre;
+  const pontoEquilibrioPercSemestre = totalReceita > 0 ? (pontoEquilibrioValorSemestre / totalReceita) * 100 : 0;
+  const jaFavoravelSemestre = pontoEquilibrioValorSemestre <= 0;
+  const totalLancadoSemestre = resultados.reduce((a,r)=>a+r.valorAquisicoesElegiveis,0);
+  const faltaSemestre = jaFavoravelSemestre ? 0 : (pontoEquilibrioValorSemestre - totalLancadoSemestre);
+  const metaBatidaSemestre = jaFavoravelSemestre || totalLancadoSemestre >= pontoEquilibrioValorSemestre;
+
+  const linhasPontoEquilibrio = resultados.map(r => {
+    const nomeMes = MESES.find(m=>m.id===r.mesId).nome;
+    const receitaTxt = `R$ ${fmtR(r.receita)}`;
+    const valorTxt = r.jaFavoravelSemCredito ? 'Não precisa' : `R$ ${fmtR(r.pontoEquilibrioValor)}`;
+    const percTxt = r.jaFavoravelSemCredito ? '0,0%' : (r.pontoEquilibrioPercReceita!==null ? r.pontoEquilibrioPercReceita.toFixed(1)+'%' : 'n/d');
+    const lancadoTxt = `R$ ${fmtR(r.valorAquisicoesElegiveis)}`;
+
+    let situacaoHtml;
+    if(r.jaFavoravelSemCredito){
+      situacaoHtml = '<span class="tag blue">Já favorável (sem depender de crédito)</span>';
+    } else if(r.metaBatida){
+      const acima = r.valorAquisicoesElegiveis - r.pontoEquilibrioValor;
+      situacaoHtml = `<span class="tag green">Meta batida (R$ ${fmtR(acima)} acima)</span>`;
+    } else {
+      situacaoHtml = `<span class="tag amber">Faltam R$ ${fmtR(r.faltaParaMeta)} (${r.percMetaAtingida!==null ? r.percMetaAtingida.toFixed(1) : '0'}% atingido)</span>`;
+    }
+
+    return `<tr><td>${nomeMes}</td><td>${receitaTxt}</td><td>${valorTxt}</td><td>${percTxt}</td><td>${lancadoTxt}</td><td>${situacaoHtml}</td></tr>`;
+  }).join('');
+
+  const pontoEquilibrioHtml = `
+    <div class="grid cols-3" style="margin-bottom:16px;">
+      <div class="kpi"><div class="label">Valor necessário no semestre</div><div class="value">${jaFavoravelSemestre ? 'Já favorável' : 'R$ '+fmtR(pontoEquilibrioValorSemestre)}</div><div class="small-note" style="margin-top:6px;">Receita total do semestre: R$ ${fmtR(totalReceita)}</div></div>
+      <div class="kpi"><div class="label">% da receita do semestre</div><div class="value">${jaFavoravelSemestre ? '0,0%' : pontoEquilibrioPercSemestre.toFixed(1)+'%'}</div></div>
+      <div class="kpi"><div class="label">Despesa elegível já lançada</div><div class="value">R$ ${fmtR(totalLancadoSemestre)}</div></div>
+    </div>
+    ${jaFavoravelSemestre
+      ? '<div class="alert blue">Com a composição de saídas já informada, o Regime Regular já apresenta custo de CBS/IBS igual ou menor que o Simples mesmo sem nenhum crédito de aquisição adicional.</div>'
+      : (metaBatidaSemestre
+          ? `<div class="alert blue">Meta do semestre batida: a despesa elegível já lançada supera o valor necessário em R$ ${fmtR((totalLancadoSemestre-pontoEquilibrioValorSemestre))}.</div>`
+          : `<div class="alert amber">Ainda faltam R$ ${fmtR(faltaSemestre)} em despesa elegível para o semestre atingir o ponto de equilíbrio (considerando crédito pleno, sem fornecedor do Simples tradicional).</div>`)
+    }
+    <table>
+      <thead><tr><th>Mês</th><th>Receita do mês</th><th>Valor necessário</th><th>% da receita do mês</th><th>Despesa elegível lançada</th><th>Situação</th></tr></thead>
+      <tbody>${linhasPontoEquilibrio}</tbody>
+      <tfoot>
+        <tr>
+          <td>Total (acumulado até o momento)</td>
+          <td>R$ ${fmtR(totalReceita)}</td>
+          <td>${jaFavoravelSemestre ? 'Já favorável' : 'R$ '+fmtR(pontoEquilibrioValorSemestre)}</td>
+          <td>${jaFavoravelSemestre ? '0,0%' : pontoEquilibrioPercSemestre.toFixed(1)+'%'}</td>
+          <td>R$ ${fmtR(totalLancadoSemestre)}</td>
+          <td></td>
+        </tr>
+      </tfoot>
+    </table>
+  `;
+
+  let perfilTag, perfilTexto;
+  if(mediaB2B > 30){
+    perfilTag = '<span class="tag blue">Candidato forte ao híbrido</span>';
+    perfilTexto = 'Concentração relevante de vendas B2B. Clientes pessoa jurídica tendem a valorizar o crédito pleno de IBS/CBS, o que reforça o benefício comercial do regime híbrido.';
+  } else if(mediaB2C > 60 && mediaB2B < 15){
+    perfilTag = '<span class="tag green">Candidato a permanecer no Simples</span>';
+    perfilTexto = 'Perfil predominantemente B2C. O consumidor final não aproveita crédito de IBS/CBS, reduzindo o benefício comercial do híbrido.';
+  } else {
+    perfilTag = '<span class="tag amber">Perfil misto: requer leitura combinada</span>';
+    perfilTexto = 'Perfil de clientes sem concentração clara. A decisão deve se apoiar prioritariamente no resultado numérico do semestre.';
+  }
+
+  let badge, badgeTexto;
+  if(diferenca > totalA*0.05){
+    badge = `<span class="result-badge" style="background:var(--green-soft); color:var(--green);">🟢 Alta probabilidade de vantagem no Regime Híbrido</span>`;
+  } else if(diferenca < -totalA*0.05 || (diferenca<0 && totalA>0)){
+    badge = `<span class="result-badge" style="background:var(--red-soft); color:var(--red);">🔴 Baixa probabilidade de vantagem: permanecer no Simples tende a ser melhor</span>`;
+  } else {
+    badge = `<span class="result-badge" style="background:var(--amber-soft); color:var(--amber);">🟡 Zona de indefinição: diferença pouco relevante</span>`;
+  }
+
+  const linhasTabela = resultados.map(r => {
+    const nomeMes = MESES.find(m=>m.id===r.mesId).nome;
+    const cor = r.diferenca>0 ? 'pos' : (r.diferenca<0 ? 'neg':'');
+    const icone = r.diferenca > r.custoA*0.05 ? '🟢' : (r.diferenca < -r.custoA*0.05 ? '🔴' : '🟡');
+    return `<tr>
+      <td>${nomeMes}</td>
+      <td>R$ ${fmtR(r.custoA)}</td>
+      <td>R$ ${fmtR(r.custoB)}</td>
+      <td class="${cor}" style="font-weight:600">R$ ${fmtR(r.diferenca)}</td>
+      <td>${icone}</td>
+    </tr>`;
+  }).join('');
+
+  // Gráfico SVG simples (linhas custo A vs custo B)
+  const maxVal = Math.max(...resultados.map(r=>Math.max(r.custoA,r.custoB)), 1);
+  const w = 560, h = 200, padL = 40, padB = 24, padT = 14;
+  const stepX = (w - padL - 20) / (resultados.length - 1);
+  const pontoY = v => padT + (h - padT - padB) * (1 - v/maxVal);
+  const pontosA = resultados.map((r,i)=> `${padL + i*stepX},${pontoY(r.custoA)}`).join(' ');
+  const pontosB = resultados.map((r,i)=> `${padL + i*stepX},${pontoY(r.custoB)}`).join(' ');
+  const labelsX = resultados.map((r,i)=> `<text x="${padL + i*stepX}" y="${h-4}" font-size="10" fill="#5b6579" text-anchor="middle">${MESES.find(m=>m.id===r.mesId).nome.slice(0,3)}</text>`).join('');
+
+  document.getElementById('resultadoContent').innerHTML = `
+    <div class="card">
+      <h2>Resultado do Semestre: Janeiro a Junho de 2026 (projeção 2027)</h2>
+      <div class="desc">${estado.empresa.razao || '(empresa não identificada)'} · Anexo ${estado.empresa.anexo}</div>
+      ${badge}
+      <div style="margin-top:16px" class="kpi-grid">
+        <div class="kpi"><div class="label">Custo total Simples (todos os tributos)</div><div class="value">R$ ${fmtR(totalA)}</div></div>
+        <div class="kpi"><div class="label">Custo total Regime Regular (todos os tributos)</div><div class="value">R$ ${fmtR(totalB)}</div></div>
+        <div class="kpi"><div class="label">Diferença do semestre</div><div class="value ${diferenca>=0?'pos':'neg'}">R$ ${fmtR(diferenca)}</div></div>
+        <div class="kpi"><div class="label">Economia percentual</div><div class="value ${pctEconomia>=0?'pos':'neg'}">${pctEconomia.toFixed(1)}%</div></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Composição do montante geral</h2>
+      <div class="desc">IRPJ, CSLL, CPP e ICMS/ISS/IPI são apurados dentro do DAS nos dois cenários e não mudam com a opção pelo híbrido. Somente CBS e IBS variam entre os dois cenários.</div>
+      <div class="grid cols-3">
+        <div class="kpi"><div class="label">Demais tributos (IRPJ+CSLL+CPP+ICMS/ISS/IPI)</div><div class="value">R$ ${fmtR(totalDemais)}</div></div>
+        <div class="kpi"><div class="label">CBS/IBS no Simples</div><div class="value">R$ ${fmtR(totalIbsCbsA)}</div></div>
+        <div class="kpi"><div class="label">CBS/IBS no Regime Regular</div><div class="value">R$ ${fmtR(totalIbsCbsB)}</div></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Ponto de Equilíbrio</h2>
+      <div class="desc">Valor e percentual da receita em aquisições elegíveis (crédito pleno, a ${estado.parametros.aliqCbs}% de CBS + ${estado.parametros.aliqIbs}% de IBS) necessário para o Regime Regular se igualar ao custo do Simples, considerando a composição de saídas já informada em cada mês.</div>
+      ${pontoEquilibrioHtml}
+    </div>
+
+    <div class="card">
+      <h2>Evolução mensal</h2>
+      <div class="chart-wrap">
+        <svg width="100%" viewBox="0 0 ${w} ${h}">
+          <polyline points="${pontosA}" fill="none" stroke="#1847f0" stroke-width="2"/>
+          <polyline points="${pontosB}" fill="none" stroke="#00c27a" stroke-width="2"/>
+          ${labelsX}
+        </svg>
+        <div style="display:flex; gap:16px; font-size:12px; margin-top:6px;">
+          <span><span style="display:inline-block;width:10px;height:10px;background:#1847f0;border-radius:2px;margin-right:4px;"></span>Custo total Simples</span>
+          <span><span style="display:inline-block;width:10px;height:10px;background:#00c27a;border-radius:2px;margin-right:4px;"></span>Custo total Regime Regular</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Detalhamento mensal</h2>
+      <div class="desc">Valores em montante geral (todos os tributos do DAS). A coluna "Diferença" reflete exclusivamente a variação de CBS/IBS entre os cenários, já que os demais tributos são idênticos nos dois.</div>
+      <table>
+        <thead><tr><th>Mês</th><th>Custo total Simples</th><th>Custo total Regime Regular</th><th>Diferença</th><th>Indicador</th></tr></thead>
+        <tbody>${linhasTabela}</tbody>
+      </table>
+    </div>
+
+    <div class="card">
+      <h2>Perfil Comercial</h2>
+      ${perfilTag}
+      <p style="font-size:13px; color:var(--ink-soft); margin-top:10px;">${perfilTexto}</p>
+      <div class="grid cols-2" style="margin-top:10px;">
+        <div class="kpi"><div class="label">Média B2B</div><div class="value">${mediaB2B.toFixed(1)}%</div></div>
+        <div class="kpi"><div class="label">Média B2C</div><div class="value">${mediaB2C.toFixed(1)}%</div></div>
+      </div>
+    </div>
+
+    <div class="alert amber">Resultado indicativo, baseado em premissas e alíquotas de referência ainda não integralmente fixadas em lei (CBS ${estado.parametros.aliqCbs}% e IBS ${estado.parametros.aliqIbs}% são parâmetros de projeção, editáveis no cabeçalho). Recomenda-se validação do contador responsável antes da opção formal no Portal do Simples Nacional.</div>
+  `;
+}
+
+/* =========================================================================
+   TELA: MEMÓRIA DE CÁLCULO
+   ========================================================================= */
+function renderMemoria(){
+  const resultados = calcularTudo();
+  const blocos = resultados.map(r => {
+    const nomeMes = MESES.find(m=>m.id===r.mesId).nome;
+    const linhasSaida = r.detalheSaidas.map(d =>
+      `<div class="memo-line"><span>${d.nome} (receita R$ ${fmtR(d.receitaLinha)}, base CBS (sem PIS/COFINS) R$ ${fmtR(d.baseCbs)}, base IBS R$ ${fmtR(d.baseIbs)}, redução ${(d.reducao*100).toFixed(0)}%)</span><span>CBS R$ ${fmtR(d.dCbs)} · IBS R$ ${fmtR(d.dIbs)}</span></div>`
+    ).join('') || '<div class="memo-line">Nenhuma linha de saída informada.</div>';
+
+    const linhasEntrada = r.detalheEntradas.map(d =>
+      `<div class="memo-line"><span>${d.categoria}: ${REGIMES_FORNECEDOR.find(x=>x.id===d.regime)?.nome} (R$ ${fmtR(d.valor)})</span><span>${d.elegivel ? `Crédito CBS R$ ${fmtR(d.credCbs)} · IBS R$ ${fmtR(d.credIbs)}` : 'Sem crédito'}${d.motivo ? ': '+d.motivo : ''}</span></div>`
+    ).join('') || '<div class="memo-line">Nenhuma aquisição informada.</div>';
+
+    return `
+      <div class="memo-block">
+        <h4>${nomeMes}: Faixa ${r.faixaUsada}ª (Anexo ${estado.empresa.anexo})</h4>
+        <div class="memo-line"><strong>Cenário A (Simples): IRPJ</strong><span>R$ ${fmtR(r.irpjA)}</span></div>
+        <div class="memo-line"><strong>CSLL</strong><span>R$ ${fmtR(r.csllA)}</span></div>
+        <div class="memo-line"><strong>CPP</strong><span>R$ ${fmtR(r.cppA)}</span></div>
+        <div class="memo-line"><strong>ICMS/ISS/IPI</strong><span>R$ ${fmtR(r.outrosA)}</span></div>
+        <div class="memo-line"><strong>CBS (dentro do DAS)</strong><span>R$ ${fmtR(r.custoA_cbs)}</span></div>
+        <div class="memo-line"><strong>IBS (dentro do DAS)</strong><span>R$ ${fmtR(r.custoA_ibs)}</span></div>
+        <div class="memo-line" style="border-bottom:2px solid var(--line); padding-bottom:6px;"><strong>Total Cenário A (montante geral)</strong><span style="font-weight:700">R$ ${fmtR(r.custoA)}</span></div>
+        <div style="margin:8px 0 4px 0; font-size:12px; font-weight:600; color:var(--ink-soft);">Saídas (Cenário B): apenas a base do CBS é líquida da fatia de PIS/COFINS embutida (${(r.fracaoPisCofinsEmbutida*100).toFixed(2)}%); a base do IBS usa o faturamento cheio.</div>
+        ${linhasSaida}
+        <div style="margin:8px 0 4px 0; font-size:12px; font-weight:600; color:var(--ink-soft);">Entradas / Créditos (Cenário B):</div>
+        ${linhasEntrada}
+        <div class="memo-line" style="margin-top:6px;"><strong>Cenário B: Débito CBS R$ ${fmtR(r.debitoCbs)}, Crédito CBS R$ ${fmtR(r.creditoCbs)}, Líquido CBS R$ ${fmtR(r.liquidoCbs)}</strong><span></span></div>
+        <div class="memo-line"><strong>Débito IBS R$ ${fmtR(r.debitoIbs)}, Crédito IBS R$ ${fmtR(r.creditoIbs)}, Líquido IBS R$ ${fmtR(r.liquidoIbs)}</strong><span></span></div>
+        <div class="memo-line"><strong>Demais tributos (IRPJ+CSLL+CPP+ICMS/ISS/IPI, idêntico ao Cenário A)</strong><span>R$ ${fmtR(r.demaisTributosB)}</span></div>
+        <div class="memo-line"><strong>Total Cenário B (montante geral): R$ ${fmtR(r.custoB)}</strong><span>Diferença vs. Simples: R$ ${fmtR(r.diferenca)}</span></div>
+      </div>
+    `;
+  }).join('');
+
+  document.getElementById('memoriaContent').innerHTML = `
+    <div class="card">
+      <h2>Memória de Cálculo: Detalhamento por mês</h2>
+      <div class="desc">Nenhum cálculo é apresentado como caixa-preta. Toda linha de débito e crédito abaixo está rastreada até sua origem (tratamento tributário, categoria de aquisição, regime do fornecedor).</div>
+      ${blocos}
+    </div>
+    <div class="alert blue">Parâmetros desta memória: CBS = ${estado.parametros.aliqCbs}% sobre a base de cálculo (com reduções por linha), IBS = ${estado.parametros.aliqIbs}% (projeção editável no cabeçalho). Tabela de repartição CBS/IBS do Simples por Anexo/Faixa referente a 2027-2028, fonte de mercado a validar contra ato oficial do CGSN antes de uso definitivo.</div>
+  `;
+}
+
+/* =========================================================================
+   RELATÓRIO DO CLIENTE (PDF via impressão do navegador)
+   ========================================================================= */
+function gerarRelatorioClientePDF(){
+  const resultados = calcularTudo();
+  const totalA = resultados.reduce((a,r)=>a+r.custoA,0);
+  const totalB = resultados.reduce((a,r)=>a+r.custoB,0);
+  const totalDemais = resultados.reduce((a,r)=>a+r.demaisTributosA,0);
+  const totalIbsCbsA = resultados.reduce((a,r)=>a+r.custoA_ibscbs,0);
+  const totalIbsCbsB = resultados.reduce((a,r)=>a+r.custoB_ibscbs,0);
+  const diferenca = totalA - totalB;
+  const pctEconomia = totalA>0 ? (diferenca/totalA*100) : 0;
+  const favoravel = diferenca > totalA*0.05;
+  const desfavoravel = diferenca < -totalA*0.05;
+
+  const linhas = resultados.map(r => {
+    const nomeMes = MESES.find(m=>m.id===r.mesId).nome;
+    return `<tr><td>${nomeMes}</td><td>R$ ${fmtR(r.custoA)}</td><td>R$ ${fmtR(r.custoB)}</td><td>R$ ${fmtR(r.diferenca)}</td></tr>`;
+  }).join('');
+
+  const conclusao = favoravel
+    ? `Com base nos dados informados, a apuração do IBS e da CBS pelo Regime Regular apresenta custo total estimado ${Math.abs(pctEconomia).toFixed(1)}% inferior ao custo total estimado dentro do Simples Nacional para o período analisado, resultado favorável à opção pelo regime híbrido.`
+    : desfavoravel
+      ? `Com base nos dados informados, a apuração do IBS e da CBS pelo Regime Regular apresenta custo total estimado ${Math.abs(pctEconomia).toFixed(1)}% superior ao custo total estimado dentro do Simples Nacional para o período analisado, resultado que recomenda a permanência no regime unificado, salvo fatores comerciais relevantes que justifiquem a opção mesmo assim.`
+      : `Com base nos dados informados, a diferença entre os dois cenários é pouco relevante (${pctEconomia.toFixed(1)}%), configurando zona de indefinição. A decisão deve considerar também o perfil comercial da empresa, especialmente a concentração de clientes do regime regular que dependam de crédito integral de IBS/CBS.`;
+
+  const html = `
+    <html><head><meta charset="UTF-8"><title>Relatório: ${estado.empresa.razao||'Simulação'}</title>
+    <style>
+      body{font-family:Arial,Helvetica,sans-serif; color:#1b2434; padding:36px; font-size:13px;}
+      h1{font-size:18px; color:#1847f0; margin-bottom:2px;}
+      h2{font-size:14px; color:#0e1f6b; border-bottom:1px solid #dde3ec; padding-bottom:4px; margin-top:26px;}
+      table{width:100%; border-collapse:collapse; margin-top:10px;}
+      th,td{border:1px solid #dde3ec; padding:6px 8px; font-size:12px; text-align:left;}
+      th{background:#eaefff; color:#0e1f6b;}
+      .sub{color:#5b6579; font-size:11px; margin-bottom:20px;}
+      .badge{display:inline-block; padding:6px 14px; border-radius:20px; font-weight:bold; margin:10px 0;
+             background:${favoravel?'#e3faf1':desfavoravel?'#fbebeb':'#fdf3e2'};
+             color:${favoravel?'#00c27a':desfavoravel?'#c33636':'#b9790a'};}
+      .aviso{font-size:10.5px; color:#5b6579; margin-top:24px; border-top:1px solid #dde3ec; padding-top:10px;}
+      @media print{ .no-print{display:none;} }
+    </style></head>
+    <body>
+      <h1>Análise: Regime Híbrido de IBS/CBS x Simples Nacional</h1>
+      <div class="sub">${estado.empresa.razao||'Empresa não identificada'} · CNPJ ${estado.empresa.cnpj||'-'} · Anexo ${estado.empresa.anexo} · Período analisado: janeiro a junho de 2026 (projeção de regras aplicáveis a 2027)</div>
+
+      <h2>1. Objetivo</h2>
+      <p>Avaliar, com base em dados reais de receitas e aquisições da empresa, se há vantagem econômica em optar pela apuração do IBS e da CBS pelo Regime Regular, permanecendo no Simples Nacional para os demais tributos. O montante geral apresentado neste relatório inclui todos os tributos do DAS (IRPJ, CSLL, CPP, ICMS/ISS/IPI, CBS e IBS), não apenas a fatia de CBS/IBS.</p>
+
+      <h2>2. Premissas utilizadas</h2>
+      <p>CBS projetado a ${estado.parametros.aliqCbs}% sobre a base de cálculo, com as reduções aplicáveis a cada operação. IBS projetado a ${estado.parametros.aliqIbs}%. Ambos são parâmetros de projeção, ainda não fixados definitivamente em lei. IRPJ, CSLL, CPP e ICMS/ISS/IPI permanecem apurados dentro do DAS em ambos os cenários, sem alteração pela opção do regime híbrido, conforme os percentuais de repartição vigentes para o Anexo e a Faixa da empresa. Crédito do adquirente em compras de fornecedor do Simples Nacional tradicional tratado como não aproveitável nesta análise, por indisponibilidade prática de segregação confiável do tributo na nota fiscal.</p>
+
+      <h2>3. Resultado</h2>
+      <div class="badge">${favoravel?'Favorável ao Regime Híbrido':desfavoravel?'Favorável à permanência no Simples':'Resultado inconclusivo: zona de indefinição'}</div>
+      <table>
+        <tr><th>Demais tributos (IRPJ+CSLL+CPP+ICMS/ISS/IPI, igual nos dois cenários)</th><td>R$ ${fmtR(totalDemais)}</td></tr>
+        <tr><th>CBS/IBS no Simples</th><td>R$ ${fmtR(totalIbsCbsA)}</td></tr>
+        <tr><th>CBS/IBS no Regime Regular</th><td>R$ ${fmtR(totalIbsCbsB)}</td></tr>
+        <tr><th>Custo total no Simples (semestre)</th><td>R$ ${fmtR(totalA)}</td></tr>
+        <tr><th>Custo total no Regime Regular (semestre)</th><td>R$ ${fmtR(totalB)}</td></tr>
+        <tr><th>Diferença</th><td>R$ ${fmtR(diferenca)}</td></tr>
+        <tr><th>Economia percentual</th><td>${pctEconomia.toFixed(1)}%</td></tr>
+      </table>
+
+      <h2>4. Detalhamento mensal (montante geral)</h2>
+      <table>
+        <tr><th>Mês</th><th>Custo total Simples</th><th>Custo total Regime Regular</th><th>Diferença</th></tr>
+        ${linhas}
+      </table>
+
+      <h2>5. Conclusão</h2>
+      <p>${conclusao}</p>
+
+      <div class="aviso">
+        Este relatório apresenta um resultado indicativo, elaborado a partir de premissas e alíquotas de referência (CBS e IBS) ainda não integralmente fixadas em lei, e de dados informados pela empresa. Não constitui decisão tributária definitiva. Recomenda-se validação do contador responsável antes de qualquer opção formal no Portal do Simples Nacional. Base legal: LC 214/2025, LC 227/2026, Resolução CGSN nº 186/2026.
+      </div>
+      <div class="no-print" style="margin-top:20px;">
+        <button onclick="window.print()" style="padding:8px 16px;">Imprimir / Salvar como PDF</button>
+      </div>
+    </body></html>
+  `;
+
+  const win = window.open('', '_blank');
+  win.document.write(html);
+  win.document.close();
+}
+
+/* =========================================================================
+   MEMÓRIA INTERNA (Excel via SheetJS)
+   ========================================================================= */
+function exportarExcelInterno(){
+  const resultados = calcularTudo();
+  const wb = XLSX.utils.book_new();
+
+  // Aba 1: Resumo
+  const totalA = resultados.reduce((a,r)=>a+r.custoA,0);
+  const totalB = resultados.reduce((a,r)=>a+r.custoB,0);
+  const totalDemais = resultados.reduce((a,r)=>a+r.demaisTributosA,0);
+  const totalIbsCbsA = resultados.reduce((a,r)=>a+r.custoA_ibscbs,0);
+  const totalIbsCbsB = resultados.reduce((a,r)=>a+r.custoB_ibscbs,0);
+  const resumo = [
+    ['Empresa', estado.empresa.razao||''],
+    ['CNPJ', estado.empresa.cnpj||''],
+    ['Anexo', estado.empresa.anexo||''],
+    ['Responsável', estado.empresa.responsavel||''],
+    ['Período', 'Janeiro a Junho de 2026 (projeção regras 2027)'],
+    ['CBS projetado', estado.parametros.aliqCbs+'%'],
+    ['IBS projetado', estado.parametros.aliqIbs+'%'],
+    [],
+    ['Demais tributos (IRPJ+CSLL+CPP+ICMS/ISS/IPI, igual nos dois cenários)', totalDemais],
+    ['CBS/IBS no Simples', totalIbsCbsA],
+    ['CBS/IBS no Regime Regular', totalIbsCbsB],
+    [],
+    ['Custo total Simples (semestre, montante geral)', totalA],
+    ['Custo total Regime Regular (semestre, montante geral)', totalB],
+    ['Diferença', totalA-totalB],
+    ['Economia (%)', totalA>0 ? ((totalA-totalB)/totalA*100) : 0],
+  ];
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(resumo), 'Resumo');
+
+  // Aba 2: Mensal
+  const mensalHeader = ['Mês','Faixa','IRPJ','CSLL','CPP','ICMS/ISS/IPI','CBS (Simples)','IBS (Simples)','Custo total Simples',
+    'Débito CBS','Crédito CBS','Líquido CBS','Débito IBS','Crédito IBS','Líquido IBS','Demais tributos (Híbrido)','Custo total Regime Regular','Diferença'];
+  const mensalRows = resultados.map(r => {
+    const nome = MESES.find(m=>m.id===r.mesId).nome;
+    return [nome, r.faixaUsada, r.irpjA, r.csllA, r.cppA, r.outrosA, r.custoA_cbs, r.custoA_ibs, r.custoA,
+      r.debitoCbs, r.creditoCbs, r.liquidoCbs, r.debitoIbs, r.creditoIbs, r.liquidoIbs, r.demaisTributosB, r.custoB, r.diferenca];
+  });
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet([mensalHeader, ...mensalRows]), 'Mensal');
+
+  // Aba 3: Memória de saídas
+  const saidasHeader = ['Mês','Tratamento','Receita da linha','Redução (%)','Débito CBS','Débito IBS'];
+  const saidasRows = [];
+  resultados.forEach(r=>{
+    const nome = MESES.find(m=>m.id===r.mesId).nome;
+    r.detalheSaidas.forEach(d=> saidasRows.push([nome, d.nome, d.receitaLinha, d.reducao*100, d.dCbs, d.dIbs]));
+  });
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet([saidasHeader, ...saidasRows]), 'Memória Saídas');
+
+  // Aba 4 — Memória de entradas
+  const entradasHeader = ['Mês','Categoria','Regime do fornecedor','Valor','Elegível','Crédito CBS','Crédito IBS','Motivo/observação'];
+  const entradasRows = [];
+  resultados.forEach(r=>{
+    const nome = MESES.find(m=>m.id===r.mesId).nome;
+    r.detalheEntradas.forEach(d=> entradasRows.push([nome, d.categoria, REGIMES_FORNECEDOR.find(x=>x.id===d.regime)?.nome||d.regime,
+      d.valor, d.elegivel?'Sim':'Não', d.credCbs, d.credIbs, d.motivo||'']));
+  });
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet([entradasHeader, ...entradasRows]), 'Memória Entradas');
+
+  XLSX.writeFile(wb, `memoria_interna_${(estado.empresa.razao||'simulacao').replace(/\\s+/g,'_')}.xlsx`);
+}
+
+/* =========================================================================
+   EXPORTAR / IMPORTAR ESTUDO (sem localStorage — download/upload de JSON)
+   ========================================================================= */
+function exportarEstudo(){
+  const blob = new Blob([JSON.stringify(estado, null, 2)], {type:'application/json'});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `estudo_${(estado.empresa.razao||'simulacao').replace(/\\s+/g,'_')}.json`;
+  a.click();
+  URL.revokeObjectURL(url);
+}
+
+function importarEstudo(event){
+  const file = event.target.files[0];
+  if(!file) return;
+  const reader = new FileReader();
+  reader.onload = e => {
+    try{
+      const dados = JSON.parse(e.target.result);
+      if(!dados.parametros){ dados.parametros = {aliqCbs:'9.21', aliqIbs:'0.10'}; } // compatibilidade com estudos salvos antes deste campo existir
+      estado = dados;
+      preencherFormularioEmpresa();
+      irPara('empresa');
+    }catch(err){
+      alert('Arquivo inválido. Verifique se é um estudo exportado por este sistema.');
+    }
+  };
+  reader.readAsText(file);
+}
+
+function limparEstudo(){
+  estado = {empresa:{razao:'', cnpj:'', uf:'', cnae:'', anexo:'I', responsavel:''}, parametros:{aliqCbs:'9.21', aliqIbs:'0.10'}, meses:{}};
+  MESES.forEach(m => estado.meses[m.id] = criarMesVazio());
+  preencherFormularioEmpresa();
+  irPara('empresa');
+}
+
+function preencherFormularioEmpresa(){
+  document.getElementById('emp_razao').value = estado.empresa.razao||'';
+  document.getElementById('emp_cnpj').value = estado.empresa.cnpj||'';
+  document.getElementById('emp_uf').value = estado.empresa.uf||'';
+  document.getElementById('emp_cnae').value = estado.empresa.cnae||'';
+  document.getElementById('emp_anexo').value = estado.empresa.anexo||'I';
+  document.getElementById('emp_responsavel').value = estado.empresa.responsavel||'';
+  const campoCbs = document.getElementById('param_aliqCbs');
+  const campoIbs = document.getElementById('param_aliqIbs');
+  if(campoCbs) campoCbs.value = estado.parametros.aliqCbs;
+  if(campoIbs) campoIbs.value = estado.parametros.aliqIbs;
+  atualizarNotaAliquotas();
+}
+
+/* Ligações dos campos de empresa */
+['emp_razao','emp_cnpj','emp_uf','emp_cnae','emp_responsavel'].forEach(id=>{
+  document.addEventListener('input', e=>{
+    if(e.target.id===id){
+      const campo = id.replace('emp_','');
+      estado.empresa[campo] = e.target.value;
+    }
+  });
+});
+document.addEventListener('change', e=>{
+  if(e.target.id==='emp_anexo') estado.empresa.anexo = e.target.value;
+});
+
+/* =========================================================================
+   INICIALIZAÇÃO
+   ========================================================================= */
+renderNav();
+preencherFormularioEmpresa();
+irPara('empresa');
+</script>
+
+</body>
+</html>
